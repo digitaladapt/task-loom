@@ -10,7 +10,7 @@ use App\Entity\Tool;
 use App\Toolbox\CredentialResolutionException;
 use App\Toolbox\CredentialResolver;
 use App\Toolbox\ToolSchemaValidator;
-use Mcp\Client;
+use Mcp\Client\Client;
 use Mcp\Client\Transport\HttpTransport;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;

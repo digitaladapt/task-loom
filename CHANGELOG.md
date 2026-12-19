@@ -778,6 +778,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependencies: all 95 security advisories cleared, including `mcp/sdk`
+  0.8.1 → 0.10.0.** `composer audit` now reports none. The SDK is pinned
+  exactly, so its `[BC Break]`s were worked through: the namespace split
+  (`Mcp\Server\Server`, `Mcp\Server\Exception\*`, `Mcp\Client\Client` /
+  `Mcp\Client\Exception\*`), and `PassthroughMiddleware` replacing the now-
+  warning `middleware: []` on the MCP transport. The rest was in-constraint
+  patches/minors (Symfony 8.1.15/8.1.14, Twig 3.31.1, Doctrine, Guzzle PSR-7,
+  CommonMark, PHPUnit, PHPStan, php-cs-fixer), plus the Flex-generated
+  `config/packages/http_discovery.yaml` for PSR-17 discovery.
+
+  PHPStan 2.4.0 also flagged three pre-existing narrowing patterns, fixed
+  rather than baselined: `SessionHeartbeatCommand` reads its signal flag
+  through `stopRequested()`, `LlmClient`'s non-SSE fallback and fatal-stop
+  handling are private methods (`parseNonSseBody`, `stopForFatal`), and two
+  redundant `$specs ?? []` in `TaskCrud` are gone. Behaviour is unchanged;
+  the full suite (1142 tests) passes. `docs/design/MCP_SDK_MIGRATION.md` has
+  the migration notes under "Second bump".
+
 - **The toolbox picker is folded shut on the chat pages.** On `/chat` and
   `/chat/{id}` the picker is a permission panel sitting between the box you type
   in and the Send button, and the tools it offers are the one thing on those

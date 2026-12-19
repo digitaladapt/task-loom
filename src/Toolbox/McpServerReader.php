@@ -6,7 +6,7 @@ namespace App\Toolbox;
 
 use App\Entity\McpServer;
 use App\Entity\ServerProtocol;
-use Mcp\Client;
+use Mcp\Client\Client;
 use Mcp\Client\Transport\HttpTransport;
 
 /**

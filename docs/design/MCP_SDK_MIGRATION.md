@@ -1,7 +1,8 @@
 # MCP SDK migration — `php-mcp/*` (fork) → `mcp/sdk` (official)
 
 **Status:** plan + spike · branch `feat/official-mcp-sdk`
-**Target:** `mcp/sdk` pinned to **`0.8.1`**, matching context-shuttle (PR #20)
+**Target:** `mcp/sdk` pinned to **`0.10.0`** (originally 0.8.1; the later
+security bump is under "Second bump" below)
 
 ## Why
 
@@ -260,3 +261,40 @@ execute-first discipline applies as on context-shuttle.
 ## Rollback
 
 Revert the branch. `main` is untouched and the fork still exists.
+
+## Second bump: 0.8.1 → 0.10.0 (security update, 2026-12-19)
+
+`composer audit --locked` reported 95 advisories across 23 packages; the
+`mcp/sdk` one (0.8.x) is fixed in 0.9.0 and 0.10.0 is the latest, so this took
+the SDK's pre-1.0 break. Everything here was verified by the full 1142-test
+suite plus phpstan and php-cs-fixer.
+
+### SDK 0.10.0 changes in this code
+
+1. **Namespace split.** `Mcp\Server` → `Mcp\Server\Server`; `Mcp\Exception\*`
+   split by package, so `ToolCallException` is `Mcp\Server\Exception\ToolCallException`
+   and the client's `ConnectionException` is `Mcp\Client\Exception\ConnectionException`;
+   the client class is `Mcp\Client\Client` (`Mcp\Client\Client::builder()`).
+2. **`middleware: []` warns** on every request. `McpController` now passes
+   `[new PassthroughMiddleware()]` — the same deliberate opt-out, without the
+   warning (the app is behind the reverse proxy and has no CORS surface).
+3. **No session-principal change was needed here** — the server is built per
+   request with `Builder::setSession()` and `McpController` never mints a
+   session itself (unlike context-shuttle's REST surface).
+4. `tools/call` now enforces `arguments` as a JSON object; no code or test in
+   this repo sends an array for it.
+
+### Non-SDK changes
+
+- `composer update --with-all-dependencies` also brought Symfony 8.1.15/8.1.14,
+  Twig 3.31.1, Doctrine bundles, Guzzle PSR-7 2.13.8, CommonMark 2.x latest,
+  PHPUnit 13.5.4, PHPStan 2.4.0, php-cs-fixer 3.95.33, and a new Flex recipe
+  config (`config/packages/http_discovery.yaml`) for the PSR-17 discovery the
+  SDK's `Psr17FactoryDiscovery` uses.
+- PHPStan 2.4.0 flagged three pre-existing patterns (not SDK-related) and they
+  were fixed, not baselined: the signal flag in `SessionHeartbeatCommand` is
+  read through a method so the loop condition does not narrow it; `LlmClient`
+  had its non-SSE fallback and fatal-stop handling moved into private methods
+  so the always-true/false conditions disappeared; and two redundant
+  `$specs ?? []` in `TaskCrud` were dropped now that `parse()`'s non-null
+  array return is trusted.

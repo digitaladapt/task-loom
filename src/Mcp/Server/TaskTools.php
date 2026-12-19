@@ -11,7 +11,7 @@ use App\Scheduler\ScheduleFormatException;
 use App\Session\SessionConstraintException;
 use App\StepModel\StepFormatException;
 use App\StepModel\StepGraphCodec;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * The task tools exposed over the MCP server role (SPEC §10: the seeded

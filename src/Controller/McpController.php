@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Mcp\Server\TaskServerFactory;
 use GuzzleHttp\Psr7\HttpFactory;
+use Mcp\Server\Transport\Http\Middleware\PassthroughMiddleware;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseInterface as PsrResponseInterface;
 use Psr\Http\Message\ServerRequestInterface as PsrRequestInterface;
@@ -55,7 +56,9 @@ final class McpController
                 // protection allowlisted to localhost only, which would reject
                 // every request in a real deployment. Host validation belongs
                 // to the reverse proxy; the app has no CORS surface to protect.
-                middleware: [],
+                // PassthroughMiddleware is the explicit opt-out (an empty
+                // list logs a warning on every request as of SDK 0.10).
+                middleware: [new PassthroughMiddleware()],
             ),
         );
 

@@ -8,7 +8,7 @@ use App\Admin\RunDigest;
 use App\Entity\Run;
 use App\Repository\RunRepository;
 use App\Repository\TaskRepository;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * The reviewer's toolbox (SPEC §10): run_review and run_read_log.

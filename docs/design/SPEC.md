@@ -651,7 +651,7 @@ approved `php-mcp/client` + `php-mcp/server` in the SDK migration
 its client could not speak Streamable HTTP at all — it opened a legacy HTTP+SSE
 stream that modern servers answer with 405, which an in-repo transport worked
 around for ~380 lines until the official SDK removed the need. Pinned to an
-exact version (`0.8.1`) because it is pre-1.0; relax to `^1.0` once 1.0 ships.
+exact version (`0.10.0`) because it is pre-1.0; relax to `^1.0` once 1.0 ships.
 2. **`dragonmantank/cron-expression`** — proven in task-weaver; needed for v1.1 scheduling.
 3. **`league/commonmark`** (`^2.10`) — Markdown for the chat transcript (§15):
    an assistant replies in Markdown, and rendering it with `nl2br` handed the
