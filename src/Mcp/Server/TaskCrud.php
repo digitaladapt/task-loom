@@ -154,7 +154,7 @@ final class TaskCrud
         // SESSION_TASKS.md §8).
         $effectiveKind = \array_key_exists('kind', $changes) ? $this->coerceKind($changes['kind']) : $task->getKind();
         if (TaskKind::Session === $effectiveKind) {
-            $effectiveSteps = $hasSteps ? ($specs ?? []) : $this->steps->findForTask($task);
+            $effectiveSteps = $hasSteps ? $specs : $this->steps->findForTask($task);
             if ([] !== $effectiveSteps) {
                 throw SessionConstraintException::stepsNotAllowed();
             }
@@ -184,7 +184,7 @@ final class TaskCrud
             $this->em->flush();
 
             if ($hasSteps) {
-                $this->replaceSteps($task, $specs ?? []);
+                $this->replaceSteps($task, $specs);
             }
 
             return $task;

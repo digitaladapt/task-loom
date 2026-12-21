@@ -452,34 +452,9 @@ final class LlmClient implements LlmClientInterface
         $elapsedMs = (int) round((microtime(true) - $startedAt) * 1000);
 
         // ---- Non-SSE fallback: parse the collected body the old way.
-        if ($nonSseMode || ('' !== $nonSseBody && !$parser->hasSeenDataField())) {
-            if ($this->debugRaw) {
-                $this->logger?->info('Raw LLM response (TASKLOOM_DEBUG_RAW_LLM=1).', [
-                    'model' => $this->model,
-                    'status' => $status,
-                    'body' => $nonSseBody,
-                ]);
-            }
-
-            $body = self::safeDecode($nonSseBody);
-
-            if (null !== $status && $status >= 400) {
-                throw LlmRequestException::httpError($status, self::errorDetail($body));
-            }
-
-            if (null !== $fatal && '' === $nonSseBody) {
-                throw $fatal;
-            }
-
-            if (null !== $stop) {
-                throw LlmRequestException::streamStop($stop);
-            }
-
-            try {
-                return self::parseResponse($body, $elapsedMs);
-            } catch (\Throwable $e) {
-                throw LlmRequestException::malformed($e);
-            }
+        $nonSseResponse = $this->parseNonSseBody($nonSseMode, $nonSseBody, $parser, $status, $fatal, $stop, $elapsedMs);
+        if (null !== $nonSseResponse) {
+            return $nonSseResponse;
         }
 
         if (null === $status) {
@@ -493,18 +468,8 @@ final class LlmClient implements LlmClientInterface
             throw $fatal ?? LlmRequestException::httpError($status, self::errorDetail(self::safeDecode($nonSseBody)));
         }
 
-        if (null !== $fatal && null === $stop) {
-            if ($chunks > 0 || '' !== $accumulator->content() || $accumulator->reasoningDeltas() > 0) {
-                // Partial output exists: keep it, and record why the read
-                // ended. (The alternative — an error where the user could
-                // have seen what was said — is the thing this change fixes.)
-                $stop = new LlmStop(
-                    reason: LlmStopReason::StreamError,
-                    detail: 'the connection to the model failed mid-stream: '.$fatal->getMessage(),
-                );
-            } else {
-                throw $fatal;
-            }
+        if (null !== $fatal) {
+            $stop = $this->stopForFatal($fatal, $stop, $chunks, $accumulator);
         }
 
         $finalized = $accumulator->finalizeToolCalls();
@@ -557,6 +522,85 @@ final class LlmClient implements LlmClientInterface
                 extensions: $extensionsUsed,
             ),
         );
+    }
+
+    /**
+     * The non-SSE fallback path: a response that is not an SSE stream is
+     * parsed from its collected body with the old blocking parser.
+     *
+     * Returns null when this is not the non-SSE path, so the caller carries
+     * on to assembling the streamed result.
+     */
+    private function parseNonSseBody(
+        bool $nonSseMode,
+        string $nonSseBody,
+        SseEventParser $parser,
+        ?int $status,
+        ?LlmRequestException $fatal,
+        ?LlmStop $stop,
+        int $elapsedMs,
+    ): ?LlmResponse {
+        if (!$nonSseMode && ('' === $nonSseBody || $parser->hasSeenDataField())) {
+            return null;
+        }
+
+        if ($this->debugRaw) {
+            $this->logger?->info('Raw LLM response (TASKLOOM_DEBUG_RAW_LLM=1).', [
+                'model' => $this->model,
+                'status' => $status,
+                'body' => $nonSseBody,
+            ]);
+        }
+
+        $body = self::safeDecode($nonSseBody);
+
+        if (null !== $status && $status >= 400) {
+            throw LlmRequestException::httpError($status, self::errorDetail($body));
+        }
+
+        if (null !== $fatal && '' === $nonSseBody) {
+            throw $fatal;
+        }
+
+        if (null !== $stop) {
+            throw LlmRequestException::streamStop($stop);
+        }
+
+        try {
+            return self::parseResponse($body, $elapsedMs);
+        } catch (\Throwable $e) {
+            throw LlmRequestException::malformed($e);
+        }
+    }
+
+    /**
+     * What a fatal read error means once the stream is over: keep the partial
+     * output and record the stop, or throw when there is nothing to keep.
+     *
+     * An already-recorded stop wins — the read failed *after* the reason was
+     * known — and is returned unchanged.
+     */
+    private function stopForFatal(
+        LlmRequestException $fatal,
+        ?LlmStop $stop,
+        int $chunks,
+        LlmDeltaAccumulator $accumulator,
+    ): LlmStop {
+        if (null !== $stop) {
+            return $stop;
+        }
+
+        // Partial output exists: keep it, and record why the read ended.
+        // (The alternative — an error where the user could have seen what was
+        // said — is the thing this change fixes.)
+        if ($chunks > 0 || '' !== $accumulator->content() || $accumulator->reasoningDeltas() > 0) {
+            return new LlmStop(
+                reason: LlmStopReason::StreamError,
+                detail: 'the connection to the model failed mid-stream: '.$fatal->getMessage(),
+            );
+        }
+
+        throw $fatal;
     }
 
     /**

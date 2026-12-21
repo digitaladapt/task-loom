@@ -6,8 +6,8 @@ namespace App\Mcp\Server;
 
 use App\Admin\RunDigest;
 use Mcp\Schema\ToolAnnotations;
-use Mcp\Server;
 use Mcp\Server\Builder;
+use Mcp\Server\Server;
 use Mcp\Server\Session\Psr16SessionStore;
 use Mcp\Server\Session\SessionManager;
 use Psr\Cache\CacheItemPoolInterface;

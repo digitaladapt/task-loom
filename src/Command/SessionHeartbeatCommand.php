@@ -113,7 +113,7 @@ final class SessionHeartbeatCommand extends Command implements SignalableCommand
 
         $beats = 0;
 
-        while (!$this->stop) {
+        while (!$this->stopRequested()) {
             ++$beats;
 
             $this->beat($io);
@@ -127,8 +127,9 @@ final class SessionHeartbeatCommand extends Command implements SignalableCommand
             }
 
             // The signal handler sets this asynchronously, so this is a
-            // genuine re-read of a property PHPStan believes cannot change.
-            if ($this->stop) {
+            // genuine re-read; going through a method keeps static analysis
+            // from narrowing the property to the loop condition's value.
+            if ($this->stopRequested()) {
                 break;
             }
 
@@ -223,6 +224,18 @@ final class SessionHeartbeatCommand extends Command implements SignalableCommand
     public function getSubscribedSignals(): array
     {
         return [\SIGTERM, \SIGINT];
+    }
+
+    /**
+     * Whether a stop signal has arrived.
+     *
+     * A method rather than reading the property inline: the signal handler
+     * flips it asynchronously, so static analysis must not narrow it to the
+     * value it had when the loop condition was checked.
+     */
+    private function stopRequested(): bool
+    {
+        return $this->stop;
     }
 
     /**

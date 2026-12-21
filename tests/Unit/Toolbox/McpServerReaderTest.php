@@ -7,7 +7,7 @@ namespace App\Tests\Unit\Toolbox;
 use App\Entity\McpServer;
 use App\Entity\ServerProtocol;
 use App\Toolbox\McpServerReader;
-use Mcp\Exception\ConnectionException;
+use Mcp\Client\Exception\ConnectionException;
 use PHPUnit\Framework\TestCase;
 
 /**
